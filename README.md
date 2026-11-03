@@ -4,7 +4,7 @@ Multimodal (tweet text + image) disaster-information classification on CrisisMMD
 
 ## Setup
 
-Requires **Python 3.12 or 3.13**; check with `python --version`. The environment is CPU-only on every OS.
+Requires **Python 3.12 or 3.13**; check with `python --version`. Everything installs from PyPI: Windows and macOS get CPU-only torch, Linux gets the CUDA build (it also runs fine on CPU-only machines). The code uses a GPU when one is available.
 
 ### pip (default)
 
@@ -26,8 +26,6 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
-
-`requirements.txt` includes CPU-only torch and torchvision, fetched from the PyTorch CPU index via the `--extra-index-url` line at the top of the file. **Linux users:** don't run a plain `pip install torch` separately; from PyPI that downloads the multi-GB CUDA build instead.
 
 ### uv (alternative)
 
@@ -57,7 +55,7 @@ This creates `.venv` with Python 3.13 (downloaded if needed) and installs the ex
 python -c "import sys, torch, torchvision; print(sys.version.split()[0], torch.__version__, torchvision.__version__)"
 ```
 
-Expected: `3.13.x 2.15.0+cpu 0.29.2+cpu` (or `3.12.x ...`).
+Expected: `3.13.x 2.15.0+cpu 0.29.2+cpu` on Windows, `3.13.x 2.15.0+cu<version> 0.29.2+cu<version>` on Linux (or `3.12.x ...`). On a Linux GPU machine, `python -c "import torch; print(torch.cuda.is_available())"` should print `True`.
 
 ## Updating dependencies
 
@@ -65,7 +63,5 @@ Dependencies are managed with uv; `requirements.txt` is generated from `uv.lock`
 
 ```bash
 uv add <package>  # or uv remove <package>
-uv export --no-hashes --no-emit-project --emit-index-url -o requirements.txt
+uv export --no-hashes --no-emit-project -o requirements.txt
 ```
-
-`--emit-index-url` writes the PyTorch CPU index line into `requirements.txt`; without it, pip can't find the `+cpu` torch wheels.
