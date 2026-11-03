@@ -8,11 +8,9 @@ dependencies = [
     "numpy>=2.5.4",
     "pandas>=3.1.0",
     "pillow>=13.0.0",
-    "pyyaml>=6.0.3",
     "scikit-learn>=1.9.1",
     "torch>=2.15.0",
     "torchvision>=0.29.2",
-    "tqdm>=4.70.1",
 ]
 
 [tool.uv.sources]

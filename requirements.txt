@@ -32,7 +32,6 @@ codecarbon==3.3.2
 colorama==0.4.6 ; sys_platform == 'win32'
     # via
     #   ipython
-    #   tqdm
     #   typer
 comm==0.2.3
     # via ipykernel
@@ -166,8 +165,6 @@ python-dateutil==4.0.0
     #   jupyter-client
     #   matplotlib
     #   pandas
-pyyaml==6.0.3
-    # via crisis-mmd
 pyzmq==27.2.0
     # via
     #   ipykernel
@@ -213,8 +210,6 @@ tornado==6.6
     # via
     #   ipykernel
     #   jupyter-client
-tqdm==4.70.1
-    # via crisis-mmd
 traitlets==5.16.1
     # via
     #   ipykernel
