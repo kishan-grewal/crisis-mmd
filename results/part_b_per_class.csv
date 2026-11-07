@@ -1,0 +1,26 @@
+model,class,precision,recall,f1
+Majority,affected_individuals,0.0000,0.0000,0.0000
+Majority,infrastructure_and_utility_damage,0.0000,0.0000,0.0000
+Majority,rescue_volunteering_or_donation_effort,0.0000,0.0000,0.0000
+Majority,other_relevant_information,0.0000,0.0000,0.0000
+Majority,not_humanitarian,0.5277,1.0000,0.6909
+Text (BiLSTM),affected_individuals,0.0000 ± 0.0000,0.0000 ± 0.0000,0.0000 ± 0.0000
+Text (BiLSTM),infrastructure_and_utility_damage,0.4622 ± 0.0800,0.4198 ± 0.0538,0.4352 ± 0.0416
+Text (BiLSTM),rescue_volunteering_or_donation_effort,0.6428 ± 0.0400,0.6138 ± 0.0563,0.6265 ± 0.0332
+Text (BiLSTM),other_relevant_information,0.6442 ± 0.0344,0.6539 ± 0.0242,0.6490 ± 0.0293
+Text (BiLSTM),not_humanitarian,0.7789 ± 0.0171,0.8029 ± 0.0385,0.7901 ± 0.0118
+Image,affected_individuals,0.0000 ± 0.0000,0.0000 ± 0.0000,0.0000 ± 0.0000
+Image,infrastructure_and_utility_damage,0.7019 ± 0.0128,0.8025 ± 0.0247,0.7485 ± 0.0038
+Image,rescue_volunteering_or_donation_effort,0.6661 ± 0.0569,0.5159 ± 0.0635,0.5774 ± 0.0214
+Image,other_relevant_information,0.8530 ± 0.0254,0.7291 ± 0.0049,0.7860 ± 0.0081
+Image,not_humanitarian,0.7782 ± 0.0159,0.8684 ± 0.0191,0.8206 ± 0.0090
+Fusion (BiLSTM),affected_individuals,0.1111 ± 0.1925,0.0370 ± 0.0642,0.0556 ± 0.0962
+Fusion (BiLSTM),infrastructure_and_utility_damage,0.7938 ± 0.0657,0.7490 ± 0.0356,0.7685 ± 0.0144
+Fusion (BiLSTM),rescue_volunteering_or_donation_effort,0.6865 ± 0.0637,0.7646 ± 0.0574,0.7204 ± 0.0249
+Fusion (BiLSTM),other_relevant_information,0.8080 ± 0.0201,0.8113 ± 0.0172,0.8096 ± 0.0187
+Fusion (BiLSTM),not_humanitarian,0.8599 ± 0.0228,0.8512 ± 0.0210,0.8552 ± 0.0030
+"Fusion, class-weighted",affected_individuals,0.2794 ± 0.1433,0.2963 ± 0.1697,0.2778 ± 0.1339
+"Fusion, class-weighted",infrastructure_and_utility_damage,0.7745 ± 0.0548,0.7901 ± 0.0247,0.7810 ± 0.0172
+"Fusion, class-weighted",rescue_volunteering_or_donation_effort,0.7219 ± 0.0345,0.7460 ± 0.0496,0.7322 ± 0.0097
+"Fusion, class-weighted",other_relevant_information,0.8065 ± 0.0338,0.8298 ± 0.0338,0.8170 ± 0.0037
+"Fusion, class-weighted",not_humanitarian,0.8654 ± 0.0112,0.8399 ± 0.0251,0.8522 ± 0.0078
