@@ -70,6 +70,14 @@ The original `crisisnlp.qcri.org` links did not resolve on 2026-11-07, so these 
 - Agreed-label splits: `data/task_data/` in [firojalam/multimodal_social_media](https://github.com/firojalam/multimodal_social_media), the authors' repo.
 - Images: `data_image/` in [QCRI/CrisisMMD](https://huggingface.co/datasets/QCRI/CrisisMMD) on Hugging Face, licensed CC BY-NC-SA 4.0.
 
+## Features
+
+```bash
+python src/features.py
+```
+
+This caches 512-dimensional frozen ResNet18 features to `cache/resnet18_features.pt`, keyed by `image_id`. It stops straight away if the cache already exists.
+
 ## Updating dependencies
 
 Dependencies are managed with uv; `requirements.txt` is generated from `uv.lock`, so never edit it by hand.
