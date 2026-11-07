@@ -93,6 +93,7 @@ Run every experiment, then build the tables and figures:
 ```bash
 python src/sweep.py
 python src/report.py
+python src/report_env.py
 ```
 
 `sweep.py` picks the learning rate, the text encoder and the modality dropout rate on validation data, then runs Parts A, B and C with seeds 0, 1 and 2. It skips finished runs, so rerunning it is safe.

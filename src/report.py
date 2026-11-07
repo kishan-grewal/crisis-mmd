@@ -20,14 +20,9 @@ from energy import RUNS_CSV, log_run, start_tracker
 RESULTS = Path("results")
 FIGURES = RESULTS / "figures"
 RUNS_DIR = Path("runs")
-SURFACE, INK, MUTED, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
 BLUE, ORANGE, AQUA = "#2a78d6", "#eb6834", "#1baf7a"
 CONDITIONS = ["complete", "image_25", "image_50", "text_25", "text_50"]
 PUBLISHED = {"text": (80.8, 70.4), "image": (83.3, 76.8), "fusion": (84.4, 78.4)}
-SCENARIOS = [("Measured", 1), ("Medium scale", 10), ("Large scale", 100)]
-# one-off rapl reading: true energy was 1.21x to 1.67x the codecarbon estimate
-ENERGY_HIGH = 1.67
-STAGES = ["development", "final training", "evaluation", "part c", "artefacts"]
 NAMES = {
     "majority": "Majority",
     "image": "Image",
@@ -42,30 +37,25 @@ NAMES = {
 
 plt.rcParams.update(
     {
-        "figure.facecolor": SURFACE,
-        "axes.facecolor": SURFACE,
-        "savefig.facecolor": SURFACE,
         "figure.dpi": 160,
         "font.size": 10,
-        "text.color": INK,
-        "axes.labelcolor": MUTED,
-        "axes.edgecolor": GRID,
         "axes.titlelocation": "left",
-        "axes.titlesize": 12,
         "axes.titleweight": "bold",
         "axes.spines.top": False,
         "axes.spines.right": False,
         "axes.grid": True,
-        "grid.color": GRID,
+        "grid.color": "#e4e3df",
         "axes.axisbelow": True,
-        "xtick.color": MUTED,
-        "ytick.color": MUTED,
     }
 )
 
 
 def display(model: str) -> str:
     return NAMES.get(model, model)
+
+
+def final_runs(log: pd.DataFrame) -> pd.DataFrame:
+    return log[(log["run_type"] == "final") & ~log["task"].isin(["features", "report"])]
 
 
 def predictions(run_id: str, split: str = "test") -> pd.DataFrame:
@@ -207,7 +197,7 @@ def plot_confusion(run_id: str, labels: list[str], title: str, name: str) -> Non
     ax.grid(False)
     for i in range(len(labels)):
         for j in range(len(labels)):
-            colour = "white" if rates[i, j] > 0.6 else INK
+            colour = "white" if rates[i, j] > 0.6 else "black"
             ax.text(j, i, matrix[i, j], ha="center", va="center", color=colour)
     ax.set_xticks(range(len(labels)), short, rotation=35, ha="right")
     ax.set_yticks(range(len(labels)), short)
@@ -270,7 +260,7 @@ def plot_part_c(table: pd.DataFrame) -> None:
     plt.close(fig)
 
 
-def error_candidates(runs: pd.DataFrame, fusion_model: str, text_model: str) -> None:
+def error_candidates_a(runs: pd.DataFrame, fusion_model: str, text_model: str) -> None:
     part_a = runs[runs["part"] == "A"]
     chosen = {
         "fusion": part_a[part_a["model"] == fusion_model],
@@ -296,6 +286,8 @@ def error_candidates(runs: pd.DataFrame, fusion_model: str, text_model: str) -> 
     picked["image"] = [tweets.loc[i, "image"] for i in picked["image_id"]]
     picked.to_csv(RESULTS / "error_candidates_a.csv", index=False, encoding="utf-8")
 
+
+def error_candidates_b(runs: pd.DataFrame) -> None:
     group = runs[(runs["part"] == "B") & runs["model"].str.endswith("weighted")]
     frame = predictions(median_run(group))
     wrong = frame[frame["label"] != frame["pred"]].copy()
@@ -309,153 +301,14 @@ def error_candidates(runs: pd.DataFrame, fusion_model: str, text_model: str) -> 
     wrong.to_csv(RESULTS / "error_candidates_b.csv", index=False, encoding="utf-8")
 
 
-def stage_table(log: pd.DataFrame) -> pd.DataFrame:
-    total = log["energy_kwh"].sum()
-    rows = []
-    for stage in STAGES:
-        group = log[log["stage"] == stage]
-        note = ""
-        if stage == "evaluation":
-            note = "not tracked separately: inside each training run"
-        if stage == "development":
-            note = "includes feature extraction and 2 reconstructed runs"
-        rows.append(
-            {
-                "stage": stage,
-                "runs": len(group),
-                "runtime_s": round(group["runtime_s"].sum(), 1),
-                "energy_kwh": group["energy_kwh"].sum(),
-                "emissions_kg": group["emissions_kg"].sum(),
-                "share": group["energy_kwh"].sum() / total,
-                "notes": note,
-            }
-        )
-    rows.append(
-        {
-            "stage": "total",
-            "runs": len(log),
-            "runtime_s": round(log["runtime_s"].sum(), 1),
-            "energy_kwh": total,
-            "emissions_kg": log["emissions_kg"].sum(),
-            "share": 1.0,
-            "notes": f"plausible range up to {ENERGY_HIGH}x this",
-        }
-    )
-    return pd.DataFrame(rows)
-
-
-def model_table(runs: pd.DataFrame) -> pd.DataFrame:
-    learned = runs[runs["model"] != "majority"]
-    table = (
-        learned.groupby(["part", "model"], sort=False)
-        .agg(
-            seeds=("seed", "size"),
-            macro_f1=("test_macro_f1", "mean"),
-            energy_kwh=("energy_kwh", "sum"),
-            emissions_kg=("emissions_kg", "sum"),
-        )
-        .reset_index()
-    )
-    table["f1_per_kwh"] = table["macro_f1"] / table["energy_kwh"]
-    table["f1_per_kg"] = table["macro_f1"] / table["emissions_kg"]
-    notes, marginal = [], []
-    for _, row in table.iterrows():
-        peers = table[(table["part"] == row["part"]) & (table["model"] != row["model"])]
-        beaten = peers[
-            (peers["energy_kwh"] <= row["energy_kwh"]) & (peers["macro_f1"] >= row["macro_f1"])
-        ]
-        notes.append(f"dominated by {beaten['model'].iloc[0]}" if len(beaten) else "not dominated")
-        base = table[table["part"] == row["part"]].sort_values("energy_kwh").iloc[0]
-        gain = (row["macro_f1"] - base["macro_f1"]) * 100
-        extra = row["emissions_kg"] - base["emissions_kg"]
-        marginal.append(extra / gain if gain > 0 else np.nan)
-    table["marginal_kg_per_f1_point"] = marginal
-    table["interpretation"] = notes
-    return table
-
-
-def scaling_table(log: pd.DataFrame) -> pd.DataFrame:
-    carbon = log["emissions_kg"].sum() / log["energy_kwh"].sum()
-    fixed = log[log["stage"] == "artefacts"]["energy_kwh"].sum()
-    features = log[log["task"] == "features"]["energy_kwh"].sum()
-    experiments = log["energy_kwh"].sum() - fixed - features
-    rows = []
-    for name, scale in SCENARIOS:
-        energy = fixed + (features + experiments) * scale
-        rows.append(
-            {
-                "scenario": name,
-                "dataset": f"{scale}x",
-                "runs": len(log) if scale == 1 else f"same ({len(log)})",
-                "fixed_kwh": fixed,
-                "data_dependent_kwh": features * scale,
-                "experiment_dependent_kwh": experiments * scale,
-                "energy_kwh": energy,
-                "energy_high_kwh": energy * ENERGY_HIGH,
-                "emissions_kg": energy * carbon,
-                "assumptions": "same epochs, seeds and hardware; artefact cost held fixed",
-            }
-        )
-    return pd.DataFrame(rows)
-
-
-def bar(labels: list[str], values: list[float], title: str, xlabel: str, name: str) -> None:
-    fig, ax = plt.subplots(figsize=(7.5, 0.5 * len(labels) + 1.4))
-    ax.barh(labels, values, color=BLUE, height=0.6)
-    ax.invert_yaxis()
-    ax.grid(axis="y", visible=False)
-    ax.bar_label(ax.containers[0], fmt="%.4f", padding=4, color=INK)
-    ax.set_xlim(0, max(values) * 1.18)
-    ax.set_xlabel(xlabel)
-    ax.set_title(title)
-    fig.tight_layout()
-    fig.savefig(FIGURES / f"{name}.png")
-    plt.close(fig)
-
-
-def plot_efficiency(table: pd.DataFrame) -> None:
-    fig, ax = plt.subplots(figsize=(8, 4.6))
-    for part, colour in zip(["A", "B", "C"], [BLUE, ORANGE, AQUA]):
-        group = table[table["part"] == part]
-        wh = group["energy_kwh"] * 1000
-        ax.scatter(
-            wh, group["macro_f1"], s=70, color=colour, edgecolor=SURFACE, lw=2, label=f"Part {part}"
-        )
-    best = table.loc[table.groupby("part")["macro_f1"].idxmax()]
-    for _, row in best.iterrows():
-        ax.annotate(
-            display(row["model"]),
-            (row["energy_kwh"] * 1000, row["macro_f1"]),
-            xytext=(0, 9),
-            textcoords="offset points",
-            ha="center",
-            fontsize=8,
-            color=MUTED,
-        )
-    ax.margins(x=0.12, y=0.12)
-    ax.set_xlabel("Energy across seeds (Wh)")
-    ax.set_ylabel("Test macro-F1")
-    ax.set_title("Performance against energy, per model")
-    ax.legend(frameon=False)
-    fig.tight_layout()
-    fig.savefig(FIGURES / "env_f1_vs_energy.png")
-    plt.close(fig)
-
-
-def main() -> None:
-    FIGURES.mkdir(parents=True, exist_ok=True)
-    tracker = start_tracker()
-    log = pd.read_csv(RUNS_CSV, encoding="utf-8")
-    runs = log[(log["run_type"] == "final") & (log["task"] != "features")]
-    runs = runs[runs["task"] != "report"]
-    learned = runs[runs["model"] != "majority"]
-
-    # every learned model must beat the majority baseline
+def check_baselines(runs: pd.DataFrame) -> None:
     for part in ["A", "B"]:
         group = runs[runs["part"] == part]
         floor = group[group["model"] == "majority"]["test_macro_f1"].mean()
         assert group[group["model"] != "majority"]["test_macro_f1"].min() > floor
 
+
+def save_tables(runs: pd.DataFrame) -> None:
     save_table(part_table(runs, "A", LABELS["informative"]), "part_a")
     save_table(part_table(runs, "B", LABELS["humanitarian"]), "part_b")
     classes, rare = per_class(runs)
@@ -470,76 +323,27 @@ def main() -> None:
     save_table(part_c, "part_c")
     plot_part_c(missing)
 
-    fusion_a = learned[(learned["part"] == "A") & learned["model"].str.startswith("fusion")]
-    fusion_model = fusion_a.groupby("model")["val_macro_f1"].mean().idxmax()
-    text_model = fusion_model.replace("fusion", "text")
-    part_a = runs[runs["part"] == "A"]
-    part_b = runs[runs["part"] == "B"]
-    weighted = part_b[part_b["model"].str.endswith("weighted")]["model"].iloc[0]
-    plain = weighted.replace("-weighted", "")
+
+def save_plots(part_a: pd.DataFrame, part_b: pd.DataFrame, models: dict[str, str]) -> None:
+    fusion, text = models["fusion"], models["text"]
+    plain, weighted = models["plain"], models["weighted"]
     for label, group, labels, name in [
-        ("Part A fusion", part_a[part_a["model"] == fusion_model], "informative", "a_fusion"),
+        ("Part A fusion", part_a[part_a["model"] == fusion], "informative", "a_fusion"),
         ("Part B fusion", part_b[part_b["model"] == plain], "humanitarian", "b_fusion"),
         ("Part B weighted", part_b[part_b["model"] == weighted], "humanitarian", "b_weighted"),
     ]:
         plot_confusion(median_run(group), LABELS[labels], label, name)
+    for runs, chosen, name, title in [
+        (part_a, [text, "image", fusion], "a", "Part A"),
+        (part_b, [plain, weighted], "b", "Part B"),
+    ]:
+        run_ids = {display(m): median_run(runs[runs["model"] == m]) for m in chosen}
+        plot_curves(run_ids, name, title)
 
-    plot_curves(
-        {
-            display(model): median_run(part_a[part_a["model"] == model])
-            for model in [text_model, "image", fusion_model]
-        },
-        "a",
-        "Part A",
-    )
-    plot_curves(
-        {
-            display(model): median_run(part_b[part_b["model"] == model])
-            for model in [plain, weighted]
-        },
-        "b",
-        "Part B",
-    )
-    error_candidates(runs, fusion_model, text_model)
 
-    stages = stage_table(log)
-    models = model_table(runs)
-    scaling = scaling_table(log)
-    save_table(stages, "env_stages")
-    save_table(models, "env_models")
-    save_table(scaling, "env_scaling")
-    failed = log[log["status"] == "failed"]["energy_kwh"].sum()
-    training = log[log["stage"].isin(["final training", "part c"])]["energy_kwh"].sum()
-    counts = log["run_type"].value_counts().rename_axis("run_type").reset_index(name="runs")
-    counts["epochs"] = [log[log["run_type"] == t]["epochs"].sum() for t in counts["run_type"]]
-    counts["runtime_s"] = [log[log["run_type"] == t]["runtime_s"].sum() for t in counts["run_type"]]
-    save_table(counts, "env_activity")
-    print(f"wasted compute ratio {failed / training:.4f}")
-
-    used = stages[(stages["stage"] != "total") & (stages["runs"] > 0)]
-    bar(
-        used["stage"].str.capitalize().tolist(),
-        (used["energy_kwh"] * 1000).tolist(),
-        "Energy by workflow stage",
-        "Energy (Wh)",
-        "env_stages",
-    )
-    bar(
-        [f"{row['part']}: {display(row['model'])}" for _, row in models.iterrows()],
-        (models["energy_kwh"] * 1000).tolist(),
-        "Energy by model, summed over seeds",
-        "Energy (Wh)",
-        "env_models",
-    )
-    bar(
-        [f"{row['dataset']} dataset" for _, row in scaling.iterrows()],
-        scaling["energy_kwh"].tolist(),
-        "Projected energy at larger dataset sizes",
-        "Energy (kWh)",
-        "env_scaling",
-    )
-    plot_efficiency(models)
-
+def copy_artefacts(
+    runs: pd.DataFrame, part_a: pd.DataFrame, part_b: pd.DataFrame, models: dict[str, str]
+) -> None:
     (RESULTS / "predictions").mkdir(exist_ok=True)
     (RESULTS / "checkpoints").mkdir(exist_ok=True)
     for run_id in runs["run_id"]:
@@ -548,10 +352,36 @@ def main() -> None:
             RESULTS / "predictions" / f"{run_id}.csv",
         )
     for name, group in [
-        ("part_a.pt", part_a[part_a["model"] == fusion_model]),
-        ("part_b.pt", part_b[part_b["model"] == weighted]),
+        ("part_a.pt", part_a[part_a["model"] == models["fusion"]]),
+        ("part_b.pt", part_b[part_b["model"] == models["weighted"]]),
     ]:
         shutil.copy(RUNS_DIR / median_run(group) / "best.pt", RESULTS / "checkpoints" / name)
+
+
+def main() -> None:
+    FIGURES.mkdir(parents=True, exist_ok=True)
+    tracker = start_tracker()
+    log = pd.read_csv(RUNS_CSV, encoding="utf-8")
+    runs = final_runs(log)
+    part_a = runs[runs["part"] == "A"]
+    part_b = runs[runs["part"] == "B"]
+
+    fusion_a = part_a[part_a["model"].str.startswith("fusion")]
+    fusion = fusion_a.groupby("model")["val_macro_f1"].mean().idxmax()
+    weighted = part_b[part_b["model"].str.endswith("weighted")]["model"].iloc[0]
+    models = {
+        "fusion": fusion,
+        "text": fusion.replace("fusion", "text"),
+        "weighted": weighted,
+        "plain": weighted.replace("-weighted", ""),
+    }
+
+    check_baselines(runs)
+    save_tables(runs)
+    save_plots(part_a, part_b, models)
+    error_candidates_a(runs, models["fusion"], models["text"])
+    error_candidates_b(runs)
+    copy_artefacts(runs, part_a, part_b, models)
     log_run(
         tracker,
         {
@@ -565,7 +395,6 @@ def main() -> None:
             "cache_used": True,
         },
     )
-    shutil.copy(RUNS_CSV, RESULTS / "runs.csv")
 
 
 if __name__ == "__main__":
