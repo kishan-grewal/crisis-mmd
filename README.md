@@ -112,6 +112,15 @@ Hardware: AMD Ryzen 7 7800X3D, NVIDIA RTX 4090, 62 GB RAM, Ubuntu 24.04. Setting
 
 CrisisMMD images are CC BY-NC-SA 4.0 and are not included here. ResNet18 weights come from torchvision.
 
+## References
+
+- Alam, F., Ofli, F. and Imran, M. (2018). CrisisMMD: Multimodal Twitter Datasets from Natural Disasters. ICWSM. [arXiv:1805.00713](https://arxiv.org/abs/1805.00713)
+- Ofli, F., Alam, F. and Imran, M. (2020). Analysis of Social Media Data using Multimodal Deep Learning for Disaster Response. ISCRAM. [arXiv:2004.11838](https://arxiv.org/abs/2004.11838). Source of the published accuracies in `results/published_comparison.csv`.
+- He, K., Zhang, X., Ren, S. and Sun, J. (2016). Deep Residual Learning for Image Recognition. CVPR. [arXiv:1512.03385](https://arxiv.org/abs/1512.03385)
+- Kim, Y. (2014). Convolutional Neural Networks for Sentence Classification. EMNLP. [doi:10.3115/v1/D14-1181](https://doi.org/10.3115/v1/D14-1181)
+- Paszke, A. et al. (2019). PyTorch: An Imperative Style, High-Performance Deep Learning Library. NeurIPS. [arXiv:1912.01703](https://arxiv.org/abs/1912.01703)
+- Courty, B. et al. CodeCarbon: Estimate and track carbon emissions from computing, version 3.3.2. Zenodo. [doi:10.5281/zenodo.4658424](https://doi.org/10.5281/zenodo.4658424)
+
 ## Updating dependencies
 
 Dependencies are managed with uv; `requirements.txt` is generated from `uv.lock`, so never edit it by hand.
