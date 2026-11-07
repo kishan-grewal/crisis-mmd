@@ -1,4 +1,3 @@
-import csv
 import urllib.request
 from pathlib import Path
 
@@ -6,17 +5,13 @@ import pandas as pd
 from huggingface_hub import snapshot_download
 from PIL import Image
 
-DATA_DIR = Path("data")
-TSV_DIR = DATA_DIR / "task_data"
+from data import DATA_DIR, ROW_COUNTS, TSV_DIR, read_tsv
+
 EXCLUSIONS_PATH = DATA_DIR / "excluded_images.csv"
 TSV_COMMIT = "8862149a36f485f980cfd6ac719cba65e296647c"
 TSV_URL = f"https://raw.githubusercontent.com/firojalam/multimodal_social_media/{TSV_COMMIT}/data/task_data"
 IMAGE_REPO = "QCRI/CrisisMMD"
 IMAGE_COMMIT = "10a5626ba112ab9c50369c473a2062bcf205d708"
-ROW_COUNTS = {
-    "informative": {"train": 9601, "dev": 1573, "test": 1534},
-    "humanitarian": {"train": 6126, "dev": 998, "test": 955},
-}
 
 
 def fetch_tsv(name: str) -> None:
@@ -24,17 +19,6 @@ def fetch_tsv(name: str) -> None:
     if not path.exists():
         urllib.request.urlretrieve(f"{TSV_URL}/{name}", path)
         print(f"downloaded {name}")
-
-
-def read_tsv(name: str) -> pd.DataFrame:
-    return pd.read_csv(
-        TSV_DIR / name,
-        sep="\t",
-        dtype=str,
-        quoting=csv.QUOTE_NONE,
-        encoding="utf-8",
-        keep_default_na=False,
-    )
 
 
 def image_problem(path: Path) -> str:
@@ -52,13 +36,9 @@ def main() -> None:
     TSV_DIR.mkdir(parents=True, exist_ok=True)
     frames = []
     for task, splits in ROW_COUNTS.items():
-        for split, expected in splits.items():
-            name = f"task_{task}_text_img_agreed_lab_{split}.tsv"
-            fetch_tsv(name)
-            frame = read_tsv(name)
-            assert len(frame) == expected, f"{name} has {len(frame)} rows"
-            print(f"{task} {split} rows {len(frame)}")
-            frames.append(frame)
+        for split in splits:
+            fetch_tsv(f"task_{task}_text_img_agreed_lab_{split}.tsv")
+            frames.append(read_tsv(task, split))
 
     snapshot_download(
         IMAGE_REPO,
