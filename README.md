@@ -1,3 +1,67 @@
 # crisis-mmd
 
-first redme
+Multimodal (tweet text + image) disaster-information classification on CrisisMMD v2.0.
+
+## Setup
+
+Requires **Python 3.12 or 3.13**; check with `python --version`. Everything installs from PyPI: Windows and macOS get CPU-only torch, Linux gets the CUDA build (it also runs fine on CPU-only machines). The code uses a GPU when one is available.
+
+### pip (default)
+
+**Windows (PowerShell)**
+
+```powershell
+py -3.13 -m venv .venv  # or: py -3.12 -m venv .venv
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned  # one-time, if activation is blocked
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+**Linux / macOS**
+
+```bash
+python3.13 -m venv .venv  # or: python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+### uv (alternative)
+
+If you don't have uv yet, install it ([docs](https://docs.astral.sh/uv/getting-started/installation/)), then open a new terminal:
+
+```powershell
+# Windows (PowerShell)
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+```bash
+# Linux / macOS
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Then, from the repo root:
+
+```bash
+uv sync
+```
+
+This creates `.venv` with Python 3.13 (downloaded if needed) and installs the exact versions in `uv.lock`, including dev tools (`ipykernel`, `ruff`). To use Python 3.12 instead, run `uv sync --python 3.12`. Run commands with `uv run <cmd>` or activate `.venv` as above.
+
+### Check the install
+
+```bash
+python -c "import sys, torch, torchvision; print(sys.version.split()[0], torch.__version__, torchvision.__version__)"
+```
+
+Expected: `3.13.x 2.15.0+cpu 0.29.2+cpu` on Windows, `3.13.x 2.15.0+cu<version> 0.29.2+cu<version>` on Linux (or `3.12.x ...`). On a Linux GPU machine, `python -c "import torch; print(torch.cuda.is_available())"` should print `True`.
+
+## Updating dependencies
+
+Dependencies are managed with uv; `requirements.txt` is generated from `uv.lock`, so never edit it by hand.
+
+```bash
+uv add <package>  # or uv remove <package>
+uv export --no-hashes --no-emit-project -o requirements.txt
+```
