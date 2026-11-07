@@ -57,6 +57,19 @@ python -c "import sys, torch, torchvision; print(sys.version.split()[0], torch._
 
 Expected: `3.13.x 2.15.0+cpu 0.29.2+cpu` on Windows, `3.13.x 2.15.0+cu<version> 0.29.2+cu<version>` on Linux (or `3.12.x ...`). On a Linux GPU machine, `python -c "import torch; print(torch.cuda.is_available())"` should print `True`.
 
+## Data
+
+```bash
+python src/download.py
+```
+
+This fetches about 2 GB into `data/`, checks row counts against the expected totals, and writes any missing or unreadable images to `data/excluded_images.csv`. Rerunning resumes an interrupted download.
+
+The original `crisisnlp.qcri.org` links did not resolve on 2026-11-07, so these sources are used, both pinned to a commit in `download.py`:
+
+- Agreed-label splits: `data/task_data/` in [firojalam/multimodal_social_media](https://github.com/firojalam/multimodal_social_media), the authors' repo.
+- Images: `data_image/` in [QCRI/CrisisMMD](https://huggingface.co/datasets/QCRI/CrisisMMD) on Hugging Face, licensed CC BY-NC-SA 4.0.
+
 ## Updating dependencies
 
 Dependencies are managed with uv; `requirements.txt` is generated from `uv.lock`, so never edit it by hand.
