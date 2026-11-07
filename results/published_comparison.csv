@@ -1,0 +1,4 @@
+model,published_binary,published_five_class,accuracy_binary,accuracy_five_class
+text,80.8,70.4,80.7 ± 0.2,70.1 ± 1.5
+image,83.3,76.8,83.7 ± 0.3,77.4 ± 0.8
+fusion,84.4,78.4,87.2 ± 1.1,81.4 ± 0.5

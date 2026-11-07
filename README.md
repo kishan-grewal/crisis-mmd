@@ -78,6 +78,39 @@ python src/features.py
 
 This caches 512-dimensional frozen ResNet18 features to `cache/resnet18_features.pt`, keyed by `image_id`. It stops straight away if the cache already exists.
 
+## Training
+
+Run one model, for example fusion with a BiLSTM on Part A:
+
+```bash
+python src/train.py --part A --inputs fusion --encoder bilstm --lr 0.0003 --seed 0
+```
+
+Add `--debug` for a quick end-to-end check on a tiny subset. Each run writes to `runs/<run_id>/` and adds a row to `runs/runs.csv`. Test data is only used with `--run-type final`.
+
+Run every experiment, then build the tables and figures:
+
+```bash
+python src/sweep.py
+python src/report.py
+```
+
+`sweep.py` picks the learning rate, the text encoder and the modality dropout rate on validation data, then runs Parts A, B and C with seeds 0, 1 and 2. It skips finished runs, so rerunning it is safe.
+
+### CPU
+
+The commands are the same. The code uses a GPU if there is one and the CPU otherwise. To force the CPU on a Linux GPU machine, put `CUDA_VISIBLE_DEVICES=` in front of a command. Feature extraction is the slow step without a GPU, so copy `cache/resnet18_features.pt` from another machine to skip it.
+
+## Results
+
+Final outputs are in `results/`: tables as CSV, `figures/`, per-example `predictions/`, the run log `runs.csv`, and a selected checkpoint per compulsory task in `checkpoints/`.
+
+Hardware: AMD Ryzen 7 7800X3D, NVIDIA RTX 4090, 62 GB RAM, Ubuntu 24.04. Settings: Adam, batch size 64, at most 20 epochs, early-stopping patience 3, learning rate 0.0003, modality dropout 0.15.
+
+## Licences
+
+CrisisMMD images are CC BY-NC-SA 4.0 and are not included here. ResNet18 weights come from torchvision.
+
 ## Updating dependencies
 
 Dependencies are managed with uv; `requirements.txt` is generated from `uv.lock`, so never edit it by hand.

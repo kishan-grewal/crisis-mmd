@@ -1,0 +1,6 @@
+model,correct_per_seed,mean_correct_of_9
+Majority,0,0.0
+Text (BiLSTM),0 0 0,0.0
+Image,0 0 0,0.0
+Fusion (BiLSTM),0 1 0,0.3333333333333333
+"Fusion, class-weighted",3 1 4,2.6666666666666665
